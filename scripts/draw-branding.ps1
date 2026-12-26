@@ -3,10 +3,10 @@ Add-Type -AssemblyName System.Drawing
 $root = Split-Path $PSScriptRoot
 $black = [Drawing.Brushes]::Black
 $white = [Drawing.Brushes]::White
-function Draw-Stack([int]$size, [int]$padding = 0) {
+function Draw-Stack([int]$size, [int]$padding = 0, [int]$offsetY = 0) {
     $bitmap = [Drawing.Bitmap]::new($size,$size)
     $g = [Drawing.Graphics]::FromImage($bitmap)
-    $g.TranslateTransform($padding,$padding)
+    $g.TranslateTransform($padding,($padding+$offsetY))
     $scale = ($size - 2*$padding)/64
     $g.ScaleTransform($scale,$scale)
     function Block($color,$x,$y,$w,$h) { $g.FillRectangle($color,$x,$y,$w,$h) }
@@ -46,10 +46,12 @@ function Save-Asset($image,$file) {
     }
 }
 $icon = Draw-Stack 256 20
+# The listing thumbnail needs less padding than the packaged icon.
+$pageIcon = Draw-Stack 256 8 -4
 $mark = Draw-Stack 256
-Save-Asset $icon 'docs/assets/remnant-logo.webp'
+Save-Asset $pageIcon 'docs/assets/remnant-logo.webp'
 Save-Asset $icon 'src/main/resources/assets/remnant/icon.png'
-$large = Draw-Stack 1024 80
+$large = Draw-Stack 1024 32 -16
 Save-Asset $large 'docs/assets/remnant-logo-1024.webp'
 $banner = [Drawing.Bitmap]::new(1280,400)
 $g = [Drawing.Graphics]::FromImage($banner)
@@ -69,4 +71,4 @@ $pen.LineJoin = 'Round'
 $g.DrawPath($pen,$path)
 $g.FillPath($white,$path)
 Save-Asset $banner 'docs/assets/remnant-banner.webp'
-foreach ($item in $mark,$icon,$large,$banner,$g,$pen,$m,$path,$font) { $item.Dispose() }
+foreach ($item in $mark,$pageIcon,$icon,$large,$banner,$g,$pen,$m,$path,$font) { $item.Dispose() }
