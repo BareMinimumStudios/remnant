@@ -1,69 +1,72 @@
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
-
-function Brush([string]$hex) {
-    [Drawing.SolidBrush]::new([Drawing.ColorTranslator]::FromHtml("#$hex"))
+$root = Split-Path $PSScriptRoot
+$black = [Drawing.Brushes]::Black
+$white = [Drawing.Brushes]::White
+function Draw-Stack([int]$size, [int]$padding = 0) {
+    $bitmap = [Drawing.Bitmap]::new($size,$size)
+    $g = [Drawing.Graphics]::FromImage($bitmap)
+    $g.TranslateTransform($padding,$padding)
+    $scale = ($size - 2*$padding)/64
+    $g.ScaleTransform($scale,$scale)
+    function Block($color,$x,$y,$w,$h) { $g.FillRectangle($color,$x,$y,$w,$h) }
+    # Stepped roof and three drive bays on a 64-unit grid.
+    foreach ($i in 0..5) {
+        Block $black (12-2*$i) (4+2*$i) (36+4*$i) 3
+        if ($i -ge 2) { Block $white (18-2*$i) (4+2*$i) (24+4*$i) 2 }
+    }
+    foreach ($y in 14,28,42) {
+        Block $black 2 $y 56 18
+        Block $black 0 ($y+2) 60 14
+        Block $white 4 ($y+4) 52 10
+        Block $black 8 ($y+6) 6 6
+        Block $black 33 ($y+7) 18 4
+    }
+    # Cloud silhouette, drawn from horizontal spans.
+    foreach ($span in @(@(39,32,12,4),@(35,36,20,4),@(32,40,26,4),@(28,44,34,4),@(26,48,38,10),@(28,58,34,2),@(31,60,28,2))) {
+        Block $black @span
+    }
+    foreach ($span in @(@(40,36,10,4),@(38,40,14,6),@(36,44,20,10),@(32,48,26,8),@(30,50,30,6),@(33,56,24,2))) {
+        Block $white @span
+    }
+    $g.Dispose()
+    return $bitmap
 }
-
-function Block($g, [string]$color, [int]$x, [int]$y, [int]$w, [int]$h) {
-    $ink = Brush $color
-    try { $g.FillRectangle($ink, $x, $y, $w, $h) } finally { $ink.Dispose() }
+function Save-Asset($image,$file) {
+    $path = Join-Path $root $file
+    if ($file.EndsWith('.webp')) {
+        # Lossless encoding requires Pillow (python -m pip install Pillow).
+        $stream = [IO.MemoryStream]::new()
+        $image.Save($stream,[Drawing.Imaging.ImageFormat]::Png)
+        [Convert]::ToBase64String($stream.ToArray()) | python -c 'import base64,io,sys; from PIL import Image; im=Image.open(io.BytesIO(base64.b64decode(sys.stdin.read()))); im.save(sys.argv[1],lossless=True,exact=True)' $path
+        $stream.Dispose()
+        if ($LASTEXITCODE) { throw "WebP encoding failed for $path" }
+    } else {
+        $image.Save($path,[Drawing.Imaging.ImageFormat]::Png)
+    }
 }
-
-function Draw-Mark($g, [int]$x, [int]$y, [int]$unit) {
-    $g.TranslateTransform($x, $y)
-    $g.ScaleTransform($unit, $unit)
-    Block $g '111313' 0 0 32 32
-    Block $g '353938' 1 1 30 30
-    Block $g '191C1B' 2 2 28 28
-    Block $g '101211' 5 8 22 19
-    Block $g 'F4EFE2' 5 6 22 4
-    Block $g 'C3BEB1' 5 11 22 4
-    Block $g 'F4EFE2' 5 17 22 4
-    Block $g 'C3BEB1' 5 22 22 4
-    Block $g '191C1B' 21 6 2 20
-    Block $g 'DF5551' 23 6 4 4
-    Block $g 'EFB64F' 23 11 4 4
-    Block $g '81BA7B' 23 17 4 4
-    $g.ResetTransform()
-}
-
-function New-Icon([int]$size, [string[]]$paths) {
-    $canvas = [Drawing.Bitmap]::new($size, $size)
-    $g = [Drawing.Graphics]::FromImage($canvas)
-    try {
-        Draw-Mark $g 0 0 ($size / 32)
-        foreach ($path in $paths) { $canvas.Save($path, [Drawing.Imaging.ImageFormat]::Png) }
-    } finally { $g.Dispose(); $canvas.Dispose() }
-}
-
-function Label($g, $value, $color, $family, $size, $style, $x, $y) {
-    $font = [Drawing.Font]::new($family, $size, $style, [Drawing.GraphicsUnit]::Pixel)
-    $ink = Brush $color
-    try { $g.DrawString($value, $font, $ink, [single]$x, [single]$y) }
-    finally { $font.Dispose(); $ink.Dispose() }
-}
-
-$root = Split-Path -Parent $PSScriptRoot
-$assets = Join-Path $root 'docs/assets'
-New-Icon 256 @((Join-Path $assets 'remnant-logo.png'), (Join-Path $root 'src/main/resources/assets/remnant/icon.png'))
-New-Icon 1024 @((Join-Path $assets 'remnant-logo-1024.png'))
-
-$canvas = [Drawing.Bitmap]::new(1920, 640)
-$g = [Drawing.Graphics]::FromImage($canvas)
-try {
-    Block $g '141615' 0 0 1920 640
-    Block $g '262A28' 44 44 1832 552
-    Block $g '181B19' 46 46 1828 548
-    Block $g '303431' 552 106 2 428
-    Draw-Mark $g 112 128 12
-    $g.TextRenderingHint = [Drawing.Text.TextRenderingHint]::AntiAliasGridFit
-    Label $g 'BARE MINIMUM STUDIOS' 'A8B4AB' 'Consolas' 27 Bold 614 134
-    Label $g 'REMNANT' 'F4EFE2' 'Arial Black' 144 Regular 584 179
-    Label $g 'Offline player data, saved on logout' 'C6CEC7' 'Segoe UI' 46 Regular 611 352
-    Block $g 'DF5551' 616 449 80 6
-    Block $g 'EFB64F' 696 449 80 6
-    Block $g '81BA7B' 776 449 80 6
-    Label $g 'MINECRAFT 1.21.1  /  FABRIC + NEOFORGE' '9CAA9F' 'Consolas' 27 Bold 614 482
-    $canvas.Save((Join-Path $assets 'remnant-banner.png'), [Drawing.Imaging.ImageFormat]::Png)
-} finally { $g.Dispose(); $canvas.Dispose() }
+$icon = Draw-Stack 256 20
+$mark = Draw-Stack 256
+Save-Asset $icon 'docs/assets/remnant-logo.webp'
+Save-Asset $icon 'src/main/resources/assets/remnant/icon.png'
+$large = Draw-Stack 1024 80
+Save-Asset $large 'docs/assets/remnant-logo-1024.webp'
+$banner = [Drawing.Bitmap]::new(1280,400)
+$g = [Drawing.Graphics]::FromImage($banner)
+$g.DrawImageUnscaled($mark,60,72)
+$g.SmoothingMode = 'AntiAlias'
+$path = [Drawing.Drawing2D.GraphicsPath]::new()
+$font = [Drawing.FontFamily]::new('Arial Black')
+$path.AddString('Remnant',$font,0,150,[Drawing.PointF]::Empty,[Drawing.StringFormat]::GenericTypographic)
+$bounds = $path.GetBounds()
+$m = [Drawing.Drawing2D.Matrix]::new()
+$m.Translate(372,142)
+$m.Scale((844/$bounds.Width),(116/$bounds.Height))
+$m.Translate(-$bounds.X,-$bounds.Y)
+$path.Transform($m)
+$pen = [Drawing.Pen]::new([Drawing.Color]::Black,24)
+$pen.LineJoin = 'Round'
+$g.DrawPath($pen,$path)
+$g.FillPath($white,$path)
+Save-Asset $banner 'docs/assets/remnant-banner.webp'
+foreach ($item in $mark,$icon,$large,$banner,$g,$pen,$m,$path,$font) { $item.Dispose() }

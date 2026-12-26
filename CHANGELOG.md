@@ -6,6 +6,19 @@ Remnant follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-26
+
+### Added
+
+- Build Remnant for Minecraft 26.3, 26.4 and 26.4.1 on Fabric and NeoForge with Java 25.
+- Verify and stage both loader JARs with checksums and release notes per Minecraft version.
+
+### Changed
+
+- On 26.x, offline players expose registered ledger snapshots. Closing a snapshot leaves vanilla player files untouched.
+- Refresh the server stack icon, banner and installation guides.
+- Update the Gradle wrapper to 9.9.4.
+
 ## [3.0.1] - 2026-11-27
 
 ### Changed
@@ -58,6 +71,7 @@ Stable release for Minecraft 1.21.1 on Fabric and NeoForge. Remnant continues Of
 - Incorrect `/remnant players` counts and unclear command failure reporting.
 - NeoForge integrated servers missing login, logout, or command events, with duplicate subscriber paths removed.
 
-[Unreleased]: https://github.com/BareMinimumStudios/remnant/compare/v3.0.1+1.21.1...HEAD
+[Unreleased]: https://github.com/BareMinimumStudios/remnant/compare/v3.1.0+1.21.1...HEAD
+[3.1.0]: https://github.com/BareMinimumStudios/remnant/compare/v3.0.1+1.21.1...v3.1.0+1.21.1
 [3.0.1]: https://github.com/BareMinimumStudios/remnant/compare/v3.0.0+1.21.1...v3.0.1+1.21.1
 [3.0.0]: https://github.com/BareMinimumStudios/remnant/releases/tag/v3.0.0+1.21.1

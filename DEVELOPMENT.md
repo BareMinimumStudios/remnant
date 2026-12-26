@@ -1,10 +1,11 @@
 # Remnant development
 
-Remnant is a Kotlin/Cloche project targeting Minecraft 1.21.1 on Fabric and NeoForge.
+Remnant is a Kotlin/Cloche project targeting Minecraft 1.21.1 (root) and 26.3, 26.4, 26.4.1 (modern) on Fabric and NeoForge.
 
 ## Requirements
 
-- Java 21
+- Java 21 for the root project and JDK 25 for modern targets
+- Python 3.11 or newer for release staging
 - Gradle through the checked-in wrapper
 - IntelliJ IDEA for the smoothest multi-loader workflow
 
@@ -12,6 +13,8 @@ Remnant is a Kotlin/Cloche project targeting Minecraft 1.21.1 on Fabric and NeoF
 
 ```bash
 ./gradlew clean build
+./gradlew -p modern -PminecraftTarget=26.4.1 build
+python scripts/prepare_release.py --minecraft all
 ```
 
 MixinMCP's Gradle companion is included in the project for dependency-source indexing:
@@ -24,7 +27,7 @@ The first run can take a while because dependencies without published source jar
 
 ## Gradle compatibility
 
-Use the checked-in Gradle 9.9.2 wrapper. Cloche 0.18.10 registers the loader JARs through the deprecated `archives` configuration, uses an unsupported enum for its `includeState` attribute, and reads an injected `Project` during Fabric dependency resolution. Gradle 10 makes all three warnings errors. Cloche 0.19.14 still contains the archive registration and the unsupported attribute type.
+Use the checked-in Gradle 9.9.4 wrapper. Cloche 0.18.10 registers the loader JARs through the deprecated `archives` configuration, uses an unsupported enum for its `includeState` attribute, and reads an injected `Project` during Fabric dependency resolution. Gradle 10 makes all three warnings errors. Cloche 0.19.14 still contains the archive registration and the unsupported attribute type.
 
 The Kotlin Gradle plugin also calls `Configuration.setVisible(boolean)`, which Gradle schedules for removal in Gradle 11.
 

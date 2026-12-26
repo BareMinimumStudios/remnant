@@ -43,6 +43,12 @@ cloche {
         issues = "https://github.com/BareMinimumStudios/remnant/issues"
 
         icon = "assets/remnant/icon.png"
+        dependencies {
+            dependency {
+                modId = "minecraft"
+                version { start = "1.21.1"; end = "1.21.2"; endExclusive = true }
+            }
+        }
     }
 
     common {

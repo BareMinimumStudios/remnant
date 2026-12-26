@@ -1,0 +1,102 @@
+"""Build, inspect, and stage loader-specific Remnant releases locally."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tomllib
+from zipfile import ZipFile
+
+from changelog import VERSION, release_notes
+
+ROOT = Path(__file__).resolve().parents[1]
+TARGETS = ("1.21.1", "26.3", "26.4", "26.4.1")
+ICON = "assets/remnant/icon.png"
+
+
+def verify(path, mc, loader, version):
+    with ZipFile(path) as jar:
+        if jar.testzip() or jar.read(ICON) != (ROOT / "src/main/resources" / ICON).read_bytes():
+            raise ValueError(f"Damaged archive or stale icon in {path}")
+        if not jar.read("LICENSE") or not jar.read("net/bms/remnant/api/PlayerLedger.class"):
+            raise ValueError(f"Missing license or API in {path}")
+        if loader == "fabric":
+            meta = json.loads(jar.read("fabric.mod.json"))
+            identity = meta["id"], meta["version"]
+            game = meta["depends"]["minecraft"]
+            entry = "Fabric"
+        else:
+            meta = tomllib.loads(jar.read("META-INF/neoforge.mods.toml").decode())
+            mod, = meta["mods"]
+            identity = mod["modId"], mod["version"]
+            game, = [d["versionRange"] for d in meta["dependencies"]["remnant"] if d["modId"] == "minecraft"]
+            entry = "NeoForge"
+        jar.getinfo(f"net/bms/remnant/Remnant{entry}Entrypoint.class")
+        if identity != ("remnant", version) or not game.startswith((">=" + mc + " ", "[" + mc + ",")):
+            raise ValueError(f"Wrong release metadata in {path}")
+
+
+def stage_dependency(target, mc, loader, version):
+    # A distinct module for each loader prevents resolving a Fabric jar on NeoForge.
+    artifact = f"remnant-{loader}"
+    revision = f"{version}+{mc}"
+    folder = ROOT / "build/repository/net/bms/remnant" / artifact / revision
+    folder.mkdir(parents=True, exist_ok=True)
+    stem = folder / f"{artifact}-{revision}"
+    shutil.copyfile(target, f"{stem}.jar")
+    Path(f"{stem}.pom").write_text(
+        '<project xmlns="http://maven.apache.org/POM/4.0.0"><modelVersion>4.0.0</modelVersion>'
+        f'<groupId>net.bms.remnant</groupId><artifactId>{artifact}</artifactId>'
+        f'<version>{revision}</version></project>\n', encoding="utf-8"
+    )
+
+
+def stage(mc, version, notes, tasks, verify_only):
+    legacy = mc == "1.21.1"
+    project = ROOT if legacy else ROOT / "modern"
+    if not verify_only:
+        wrapper = [str(ROOT / "gradlew.bat")] if os.name == "nt" else ["bash", "./gradlew"]
+        subprocess.run([*wrapper, "-p", str(project), f"-PminecraftTarget={mc}", *tasks, "build"],
+                       cwd=ROOT, check=True)
+    dest = ROOT / "build/release" / mc / version
+    dest.mkdir(parents=True, exist_ok=True)
+    hashes = []
+    for loader in ("fabric", "neoforge"):
+        prefix = "Remnant" if legacy else "remnant"
+        source = project / "build/libs" / f"{prefix}-{version}-{loader}-{mc}.jar"
+        verify(source, mc, loader, version)
+        target = dest / ("Remnant" + source.name[len(prefix):])
+        shutil.copyfile(source, target)
+        stage_dependency(target, mc, loader, version)
+        hashes.append(f"{hashlib.sha256(target.read_bytes()).hexdigest()}  {target.name}")
+    (dest / "SHA256SUMS.txt").write_text("\n".join(hashes) + "\n", encoding="utf-8", newline="\n")
+    (dest / "RELEASE_NOTES.md").write_text(notes, encoding="utf-8")
+    print("Verified", dest)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--minecraft", choices=(*TARGETS, "all"), default=os.getenv("MINECRAFT_TARGET", "1.21.1"))
+    parser.add_argument("--github-output", type=Path)
+    parser.add_argument("--verify-only", action="store_true")
+    parser.add_argument("tasks", nargs="?", choices=["clean"])
+    args = parser.parse_args()
+    version, = re.findall(r"(?m)^mod_version=(.*)$", (ROOT / "gradle.properties").read_text())
+    if not re.fullmatch(VERSION, version):
+        parser.error("Invalid mod_version")
+    notes = release_notes((ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), version)
+    if args.github_output:
+        with args.github_output.open("a", encoding="utf-8") as output:
+            print(f"version={version}", file=output)
+        return
+    for mc in TARGETS if args.minecraft == "all" else [args.minecraft]:
+        if mc not in TARGETS:
+            parser.error("Unknown Minecraft version")
+        stage(mc, version, notes, [args.tasks] if args.tasks else [], args.verify_only)
+
+
+if __name__ == "__main__":
+    main()
