@@ -11,7 +11,7 @@
 <a href="https://github.com/BareMinimumStudios/remnant/stargazers"><img src="https://img.shields.io/github/stars/BareMinimumStudios/remnant?style=for-the-badge&amp;labelColor=242424&amp;color=525252" alt="Stars" height="28"></a>
 </p>
 
-<p align="center"><strong>Fabric &amp; NeoForge · Minecraft 1.21.1, 26.3, 26.4 and 26.4.1</strong></p>
+<p align="center"><strong>1.20.1 · Fabric &amp; Forge<br>1.21.1, 26.3, 26.4 and 26.4.1 · Fabric &amp; NeoForge</strong></p>
 
 ## What happens when a player logs out?
 
@@ -27,11 +27,12 @@ Remnant is a library. The mods in your pack provide the leaderboard, quests and 
 - **Running a server or playing singleplayer?** If a mod lists Remnant as required, put the JAR for your exact Minecraft version and loader in the server or profile's `mods` folder. If the mod already bundles Remnant, you can skip the extra copy.
 - **Updating a world?** Back it up first. On 26.x, the ledger uses Minecraft's newer saved data format. Plan for players to join and log out again to refresh older snapshots.
 
-| Minecraft | Java | Fabric needs | NeoForge needs |
+| Minecraft | Java | Fabric needs | Forge or NeoForge needs |
 | --- | --- | --- | --- |
-| 1.21.1 | 21 | Fabric API and Fabric Language Kotlin | Kotlin for Forge 5.11.0+ |
-| 26.3 | 25 | Fabric API and Fabric Language Kotlin | Kotlin for Forge 6.5.0+ |
-| 26.4 and 26.4.1 | 25 | Fabric API and Fabric Language Kotlin | Kotlin for Forge 6.6.0+ |
+| 1.20.1 | 17 | Fabric API 0.92.12+ and Fabric Language Kotlin 1.13.7+ | Forge 47.4.20+ and Kotlin for Forge 4.13.0+ |
+| 1.21.1 | 21 | Fabric API and Fabric Language Kotlin | NeoForge with Kotlin for Forge 5.11.0+ |
+| 26.3 | 25 | Fabric API and Fabric Language Kotlin | NeoForge with Kotlin for Forge 6.5.0+ |
+| 26.4 and 26.4.1 | 25 | Fabric API and Fabric Language Kotlin | NeoForge with Kotlin for Forge 6.6.0+ |
 
 ## Checking a missing value
 
@@ -65,7 +66,7 @@ public record Contract(String label, boolean signed) {
 
 ### 2. Register it
 
-Register keys during initialization. The example uses 26.x names. For 1.21.1, replace both uses of `Identifier` with `ResourceLocation`.
+Register keys during initialization. The example uses 26.x names. On 1.21.1, replace `Identifier` with `ResourceLocation`. On 1.20.1, import `net.minecraft.resources.ResourceLocation` and use `new ResourceLocation("example", "contract")` for the key.
 
 ```java
 import net.bms.remnant.api.PlayerLedger;
@@ -109,15 +110,15 @@ modImplementation(remnant)
 include(remnant) // Omit this line to require a separate installation.
 ```
 
-For NeoForge use `remnant-neoforge`. Change the Minecraft suffix to match your target. When using a separate installation, declare `remnant` as required in the host mod's loader metadata. For Jar-in-Jar, keep the original nested JAR intact, including its license and metadata. Both approaches need the runtime libraries listed above. These coordinates refer to the local build only. For published artifacts, Modrinth Maven uses `maven.modrinth:oLPaySSb:<version>+<minecraft>-<loader>`.
+For Minecraft 1.20.1, use `net.bms.remnant:remnant-forge:3.1.0+1.20.1` or `net.bms.remnant:remnant-fabric:3.1.0+1.20.1`. For NeoForge use `remnant-neoforge`. Change the Minecraft suffix to match your target. When using a separate installation, declare `remnant` as required in the host mod's loader metadata. For Jar-in-Jar, keep the original nested JAR intact, including its license and metadata. Both approaches need the runtime libraries listed above. These coordinates refer to the local build only. For published artifacts, Modrinth Maven uses `maven.modrinth:oLPaySSb:<version>+<minecraft>-<loader>`.
 
 On 26.x, read registered values through `entry`. An offline player is a ledger snapshot. Closing it does not write vanilla player data.
 
 ## Building and publishing
 
-Run `./scripts/build.ps1 -Minecraft all` on Windows or `MINECRAFT_TARGET=all bash scripts/build.sh` on Linux with Python 3.11+ and JDKs 21 and 25. Each folder under `build/release/<minecraft>/3.1.0/` contains both JARs, checksums and release notes. See [development instructions](https://github.com/BareMinimumStudios/remnant/blob/HEAD/DEVELOPMENT.md).
+Run `./scripts/build.ps1 -Minecraft all` on Windows or `MINECRAFT_TARGET=all bash scripts/build.sh` on Linux with Python 3.11+ and JDKs 17, 21 and 25. Each folder under `build/release/<minecraft>/3.1.0/` contains both JARs, checksums and release notes. See [development instructions](https://github.com/BareMinimumStudios/remnant/blob/HEAD/DEVELOPMENT.md).
 
-**Prepare or publish** defaults to verification only. Choose a Minecraft version and destination explicitly to upload. GitHub includes both loaders under one tag. Modrinth and CurseForge use loader-specific names such as `3.1.0+26.4.1-fabric`.
+**Prepare or publish** defaults to verification only. Choose a Minecraft version and destination explicitly to upload. GitHub includes both loaders under one tag. Modrinth and CurseForge use loader-specific names such as `3.1.0+1.20.1-forge` and `3.1.0+26.4.1-fabric`.
 
 Remnant continues the work of Offline Player Cache (OPC) at Bare Minimum Studios.
 

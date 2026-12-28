@@ -10,6 +10,7 @@ Remnant follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Backport Remnant to Minecraft 1.20.1 on Fabric and Forge with Java 17.
 - Build Remnant for Minecraft 26.3, 26.4 and 26.4.1 on Fabric and NeoForge with Java 25.
 - Verify and stage both loader JARs with checksums and release notes per Minecraft version.
 

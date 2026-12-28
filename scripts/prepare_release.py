@@ -13,11 +13,17 @@ from zipfile import ZipFile
 from changelog import VERSION, release_notes
 
 ROOT = Path(__file__).resolve().parents[1]
-TARGETS = ("1.21.1", "26.3", "26.4", "26.4.1")
+TARGETS = ("1.21.1", "1.20.1", "26.3", "26.4", "26.4.1")
 ICON = "assets/remnant/icon.png"
 
 
+def loaders_for(mc):
+    return ("fabric", "forge" if mc == "1.20.1" else "neoforge")
+
+
 def verify(path, mc, loader, version):
+    if loader not in loaders_for(mc):
+        raise ValueError(f"Unsupported loader {loader} for Minecraft {mc}")
     with ZipFile(path) as jar:
         if jar.testzip() or jar.read(ICON) != (ROOT / "src/main/resources" / ICON).read_bytes():
             raise ValueError(f"Damaged archive or stale icon in {path}")
@@ -29,12 +35,21 @@ def verify(path, mc, loader, version):
             game = meta["depends"]["minecraft"]
             entry = "Fabric"
         else:
-            meta = tomllib.loads(jar.read("META-INF/neoforge.mods.toml").decode())
+            descriptor = "mods.toml" if loader == "forge" else "neoforge.mods.toml"
+            meta = tomllib.loads(jar.read(f"META-INF/{descriptor}").decode())
             mod, = meta["mods"]
             identity = mod["modId"], mod["version"]
             game, = [d["versionRange"] for d in meta["dependencies"]["remnant"] if d["modId"] == "minecraft"]
-            entry = "NeoForge"
+            entry = "Forge" if loader == "forge" else "NeoForge"
         jar.getinfo(f"net/bms/remnant/Remnant{entry}Entrypoint.class")
+        if mc == "1.20.1":
+            for name in jar.namelist():
+                if name.endswith(".class") and int.from_bytes(jar.read(name)[6:8], "big") > 61:
+                    raise ValueError(f"{name} requires a newer Java version than 17")
+            if loader == "forge":
+                required = {dep["modId"] for dep in meta["dependencies"]["remnant"] if dep["mandatory"]}
+                if meta["modLoader"] != "kotlinforforge" or not {"forge", "kotlinforforge"} <= required:
+                    raise ValueError(f"Missing Forge dependencies in {path}")
         if identity != ("remnant", version) or not game.startswith((">=" + mc + " ", "[" + mc + ",")):
             raise ValueError(f"Wrong release metadata in {path}")
 
@@ -55,7 +70,7 @@ def stage_dependency(target, mc, loader, version):
 
 
 def stage(mc, version, notes, tasks, verify_only):
-    legacy = mc == "1.21.1"
+    legacy = mc in ("1.20.1", "1.21.1")
     project = ROOT if legacy else ROOT / "modern"
     if not verify_only:
         wrapper = [str(ROOT / "gradlew.bat")] if os.name == "nt" else ["bash", "./gradlew"]
@@ -64,9 +79,10 @@ def stage(mc, version, notes, tasks, verify_only):
     dest = ROOT / "build/release" / mc / version
     dest.mkdir(parents=True, exist_ok=True)
     hashes = []
-    for loader in ("fabric", "neoforge"):
+    libs = project / ("build/legacy/libs" if mc == "1.20.1" else "build/libs")
+    for loader in loaders_for(mc):
         prefix = "Remnant" if legacy else "remnant"
-        source = project / "build/libs" / f"{prefix}-{version}-{loader}-{mc}.jar"
+        source = libs / f"{prefix}-{version}-{loader}-{mc}.jar"
         verify(source, mc, loader, version)
         target = dest / ("Remnant" + source.name[len(prefix):])
         shutil.copyfile(source, target)

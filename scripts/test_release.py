@@ -4,7 +4,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from zipfile import ZipFile
 
-from prepare_release import ICON, ROOT, verify
+from prepare_release import ICON, ROOT, TARGETS, loaders_for, verify
 
 
 class ArtifactChecks(unittest.TestCase):
@@ -26,3 +26,12 @@ class ArtifactChecks(unittest.TestCase):
                 verify(path, "26.4", "fabric", "3.0.1")
             with self.assertRaises(KeyError):
                 verify(path, "26.4", "neoforge", "3.1.0")
+
+
+    def test_loader_pairs(self):
+        self.assertIn("1.20.1", TARGETS)
+        for mc in TARGETS:
+            expected = "forge" if mc == "1.20.1" else "neoforge"
+            self.assertEqual(loaders_for(mc), ("fabric", expected))
+            with self.assertRaisesRegex(ValueError, "Unsupported loader"):
+                verify(None, mc, "neoforge" if expected == "forge" else "forge", "3.1.0")

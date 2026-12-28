@@ -1,13 +1,19 @@
 # Remnant development
 
-Remnant is a Kotlin/Cloche project targeting Minecraft 1.21.1 (root) and 26.3, 26.4, 26.4.1 (modern) on Fabric and NeoForge.
+Minecraft 1.20.1 supports Fabric and Forge. Minecraft 1.21.1 and the 26.x targets support Fabric and NeoForge.
 
 ## Requirements
 
-- Java 21 for the root project and JDK 25 for modern targets
+- Run Gradle with Java 21. Install JDK 17 for 1.20.1, JDK 21 for 1.21.1 and JDK 25 for 26.x.
 - Python 3.11 or newer for release staging
 - Gradle through the checked-in wrapper
 - IntelliJ IDEA for the smoothest multi-loader workflow
+
+## Building Minecraft 1.20.1
+
+Use `./scripts/build.ps1 -Minecraft 1.20.1` or `MINECRAFT_TARGET=1.20.1 bash scripts/build.sh`. Both commands stage Fabric and Forge in `build/release/1.20.1/3.1.0/` and create local Maven modules in `build/repository`.
+
+For Gradle alone, run `./gradlew "-PminecraftTarget=1.20.1" build`. This selects `legacy.gradle.kts`, which adapts saved data and NBT calls from the shared sources under `src/main/kotlin`. Edit the shared files or the Forge entrypoint in `src/forge/1.20.1`. Gradle regenerates `build/legacy/generated` on the next build.
 
 ## Common tasks
 

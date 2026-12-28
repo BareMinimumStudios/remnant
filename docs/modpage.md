@@ -11,7 +11,7 @@
 <a href="https://github.com/BareMinimumStudios/remnant"><img src="https://img.shields.io/github/stars/BareMinimumStudios/remnant?style=for-the-badge&amp;labelColor=242424&amp;color=525252" alt="Stars" height="28"></a>
 </p>
 
-<p align="center"><strong>Fabric &amp; NeoForge · Minecraft 1.21.1, 26.3, 26.4 and 26.4.1</strong></p>
+<p align="center"><strong>1.20.1 · Fabric &amp; Forge<br>1.21.1, 26.3, 26.4 and 26.4.1 · Fabric &amp; NeoForge</strong></p>
 
 ## What happens when a player logs out?
 
@@ -27,11 +27,12 @@ Remnant is a library. The mods in your pack provide the leaderboard, quests and 
 - **Running a server or playing singleplayer?** If a mod lists Remnant as required, put the JAR for your exact Minecraft version and loader in the server or profile's `mods` folder. If the mod already bundles Remnant, you can skip the extra copy.
 - **Updating a world?** Back it up first. On 26.x, the ledger uses Minecraft's newer saved data format. Plan for players to join and log out again to refresh older snapshots.
 
-| Minecraft | Java | Fabric needs | NeoForge needs |
+| Minecraft | Java | Fabric needs | Forge or NeoForge needs |
 | --- | --- | --- | --- |
-| 1.21.1 | 21 | Fabric API and Fabric Language Kotlin | Kotlin for Forge 5.11.0+ |
-| 26.3 | 25 | Fabric API and Fabric Language Kotlin | Kotlin for Forge 6.5.0+ |
-| 26.4 and 26.4.1 | 25 | Fabric API and Fabric Language Kotlin | Kotlin for Forge 6.6.0+ |
+| 1.20.1 | 17 | Fabric API 0.92.12+ and Fabric Language Kotlin 1.13.7+ | Forge 47.4.20+ and Kotlin for Forge 4.13.0+ |
+| 1.21.1 | 21 | Fabric API and Fabric Language Kotlin | NeoForge with Kotlin for Forge 5.11.0+ |
+| 26.3 | 25 | Fabric API and Fabric Language Kotlin | NeoForge with Kotlin for Forge 6.5.0+ |
+| 26.4 and 26.4.1 | 25 | Fabric API and Fabric Language Kotlin | NeoForge with Kotlin for Forge 6.6.0+ |
 
 ## Checking a missing value
 

@@ -12,13 +12,13 @@ on:
       minecraft:
         description: Minecraft version to build and upload
         type: choice
-        options: ['1.21.1', '26.3', '26.4', '26.4.1']
+        options: ['1.20.1', '1.21.1', '26.3', '26.4', '26.4.1']
         default: '1.21.1'
         required: true
       loader:
-        description: Storefront loader (GitHub includes all supported loaders)
+        description: Storefront loader (Forge for 1.20.1, NeoForge for newer versions, Fabric for all)
         type: choice
-        options: [all, fabric, neoforge]
+        options: [all, fabric, forge, neoforge]
         default: all
         required: true
       channel:
@@ -48,6 +48,7 @@ jobs:
       contents: write
     env:
       VERSION: ${{ needs.build.outputs.version }}
+      SECOND_LOADER: ${{ inputs.minecraft == '1.20.1' && 'forge' || 'neoforge' }}
       TARGET: ${{ inputs.target }}
       MODRINTH_ID: 'oLPaySSb'
       CURSEFORGE_ID: '1019391'
@@ -65,7 +66,12 @@ jobs:
           CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
         run: |
           (cd release && sha256sum --check SHA256SUMS.txt)
-          loaders=(fabric neoforge)
+          selected="${{ inputs.loader }}"
+          if [[ "$selected" != all && "$selected" != fabric && "$selected" != "$SECOND_LOADER" ]]; then
+            echo "Unsupported loader for this Minecraft version"
+            exit 1
+          fi
+          loaders=(fabric "$SECOND_LOADER")
           for loader in "${loaders[@]}"; do
             test -s "release/Remnant-$VERSION-$loader-${{ inputs.minecraft }}.jar"
           done
@@ -92,28 +98,28 @@ jobs:
           environment: server
           loaders: fabric
           game-versions: '${{ inputs.minecraft }}'
-          java: ${{ startsWith(inputs.minecraft, '26.') && '25' || '21' }}
+          java: ${{ startsWith(inputs.minecraft, '26.') && '25' || inputs.minecraft == '1.20.1' && '17' || '21' }}
           dependencies: |
             fabric-api(required){modrinth:fabric-api}{curseforge:fabric-api}
             fabric-language-kotlin(required){modrinth:fabric-language-kotlin}{curseforge:fabric-language-kotlin}
           fail-mode: fail
-      - name: Upload NeoForge to selected storefronts
-        if: inputs.target != 'github' && (inputs.loader == 'all' || inputs.loader == 'neoforge')
+      - name: Upload Forge or NeoForge to selected storefronts
+        if: inputs.target != 'github' && (inputs.loader == 'all' || inputs.loader == env.SECOND_LOADER)
         uses: Kira-NT/mc-publish@c23376546a97f5ba7984e94445da359459b14419 # v3.3.2
         with:
           modrinth-id: ${{ inputs.target != 'curseforge' && env.MODRINTH_ID || '' }}
           modrinth-token: ${{ inputs.target != 'curseforge' && secrets.MODRINTH_TOKEN || '' }}
           curseforge-id: ${{ inputs.target != 'modrinth' && env.CURSEFORGE_ID || '' }}
           curseforge-token: ${{ inputs.target != 'modrinth' && secrets.CURSEFORGE_TOKEN || '' }}
-          name: ${{ env.VERSION }}+${{ inputs.minecraft }}-neoforge
-          version: ${{ env.VERSION }}+${{ inputs.minecraft }}-neoforge
+          name: ${{ env.VERSION }}+${{ inputs.minecraft }}-${{ env.SECOND_LOADER }}
+          version: ${{ env.VERSION }}+${{ inputs.minecraft }}-${{ env.SECOND_LOADER }}
           version-type: ${{ inputs.channel }}
-          files: release/Remnant-${{ env.VERSION }}-neoforge-${{ inputs.minecraft }}.jar
+          files: release/Remnant-${{ env.VERSION }}-${{ env.SECOND_LOADER }}-${{ inputs.minecraft }}.jar
           changelog-file: release/RELEASE_NOTES.md
           environment: server
-          loaders: neoforge
+          loaders: ${{ env.SECOND_LOADER }}
           game-versions: '${{ inputs.minecraft }}'
-          java: ${{ startsWith(inputs.minecraft, '26.') && '25' || '21' }}
+          java: ${{ startsWith(inputs.minecraft, '26.') && '25' || inputs.minecraft == '1.20.1' && '17' || '21' }}
           dependencies: |
             kotlin-for-forge(required){modrinth:kotlin-for-forge}{curseforge:kotlin-for-forge}
           fail-mode: fail
