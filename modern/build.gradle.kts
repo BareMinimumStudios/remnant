@@ -93,7 +93,7 @@ kotlin {
     sourceSets.named("main") { kotlin.setSrcDirs(emptyList<String>()) }
     for (loader in listOf("fabric", "neoforge")) {
         sourceSets.named("$loader$suffix") {
-            kotlin.srcDirs("src/common/kotlin", "src/$loader/kotlin")
+            kotlin.srcDirs("src/common/kotlin", "src/$loader/kotlin", if (laterVersion) "src/26.4/kotlin" else "src/26.3/kotlin")
         }
     }
     @OptIn(ExperimentalBuildToolsApi::class, ExperimentalKotlinGradlePluginApi::class)
@@ -111,4 +111,31 @@ tasks.withType<JavaExec>().matching { it.name.startsWith("run") }.configureEach 
     standardInput = System.`in`
     if (name.endsWith("Server")) args("nogui")
     doFirst { workingDir.mkdirs() }
+}
+
+// Exercise each target's mapped command API without launching a game server.
+val commandTestLibs = configurations.create("commandTestLibs")
+dependencies {
+    add(commandTestLibs.name, "org.mockito:mockito-core:5.20.0")
+}
+val commandTest = tasks.register("commandTest") { group = "verification" }
+for (loader in listOf("fabric", "neoforge")) {
+    val target = sourceSets.getByName("$loader$suffix")
+    // Use vanilla Minecraft to bootstrap the dispatcher. Patched NeoForge classes
+    // require a live FML loader. Test the actual compiled output of each target.
+    val testClasspath = target.output + sourceSets["fabric$suffix"].compileClasspath + commandTestLibs
+    val compile = tasks.register<JavaCompile>("compile${loader.replaceFirstChar { it.uppercase() }}CommandTest") {
+        source("src/commandTest/java", if (laterVersion) "src/commandTest/26.4" else "src/commandTest/26.3")
+        classpath = testClasspath
+        destinationDirectory.set(layout.buildDirectory.dir("commandTest/$loader/$mc"))
+        javaCompiler.set(javaToolchains.compilerFor { languageVersion.set(JavaLanguageVersion.of(25)) })
+        options.compilerArgs.add("-proc:none")
+    }
+    val run = tasks.register<JavaExec>("${loader}CommandTest") {
+        classpath = files(compile) + testClasspath
+        mainClass.set("CommandTest")
+        javaLauncher.set(javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(25)) })
+        workingDir = layout.buildDirectory.dir("commandTest/$loader/$mc").get().asFile
+    }
+    commandTest.configure { dependsOn(run) }
 }

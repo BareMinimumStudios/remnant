@@ -31,6 +31,12 @@ MixinMCP's Gradle companion is included in the project for dependency-source ind
 
 The first run can take a while because dependencies without published source jars are decompiled and cached. Later runs reuse that cache.
 
+## Modern command checks
+
+Run `./gradlew -p modern "-PminecraftTarget=26.4.1" build commandTest` for each of `26.3`, `26.4` and `26.4.1`. The command tests run separately for the Fabric and NeoForge outputs. They bootstrap the vanilla Minecraft command system, with a simulated server, one online player and one cached player. They check access, subcommands, player names, UUIDs and ledger keys. Minecraft 26.4 and 26.4.1 use the game's suggestion tree.
+
+These checks do not launch either mod loader. For an in-game check, use an operator account to try `/remnant keys` and tab completion after `/remnant list name ` and `/remnant get uuid `. Check a non-operator account as well.
+
 ## Gradle compatibility
 
 Use the checked-in Gradle 9.9.4 wrapper. Cloche 0.18.10 registers the loader JARs through the deprecated `archives` configuration, uses an unsupported enum for its `includeState` attribute, and reads an injected `Project` during Fabric dependency resolution. Gradle 10 makes all three warnings errors. Cloche 0.19.14 still contains the archive registration and the unsupported attribute type.

@@ -11,8 +11,8 @@ import net.bms.remnant.player.LedgerPlayer
 import net.minecraft.ChatFormatting
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands
-import net.minecraft.server.permissions.Permission
-import net.minecraft.server.permissions.PermissionLevel
+import net.minecraft.server.permissions.PermissionCheck
+import net.minecraft.server.permissions.Permissions
 import net.minecraft.commands.arguments.IdentifierArgument
 import net.minecraft.commands.arguments.UuidArgument
 import net.minecraft.network.chat.Component
@@ -26,13 +26,13 @@ object RemnantCommands {
     fun register(dispatcher: CommandDispatcher<CommandSourceStack>) {
         dispatcher.register(
             Commands.literal("remnant")
-                .requires { it.permissions().hasPermission(Permission.HasCommandLevel(PermissionLevel.byId(2))) }
+                .requires(Commands.hasPermission(PermissionCheck.Require(Permissions.COMMANDS_GAMEMASTER)))
                 .then(
                     Commands.literal("get")
                         .then(
                             Commands.literal("name")
                                 .then(
-                                    Commands.argument("name", StringArgumentType.string())
+                                    Commands.argument("name", ledgerName())
                                         .suggests(RemnantCommandSuggestions.Names)
                                         .then(
                                             Commands.argument("key", IdentifierArgument.id())
@@ -65,7 +65,7 @@ object RemnantCommands {
                         .then(
                             Commands.literal("name")
                                 .then(
-                                    Commands.argument("name", StringArgumentType.string())
+                                    Commands.argument("name", ledgerName())
                                         .suggests(RemnantCommandSuggestions.Names)
                                         .then(
                                             Commands.argument("key", IdentifierArgument.id())
@@ -96,7 +96,7 @@ object RemnantCommands {
                         .then(
                             Commands.literal("name")
                                 .then(
-                                    Commands.argument("name", StringArgumentType.string())
+                                    Commands.argument("name", ledgerName())
                                         .suggests(RemnantCommandSuggestions.Names)
                                         .executes { context ->
                                             executeRemoveAllCachedTo(context) { ctx -> StringArgumentType.getString(ctx, "name") }
@@ -119,7 +119,7 @@ object RemnantCommands {
                         .then(
                             Commands.literal("name")
                                 .then(
-                                    Commands.argument("name", StringArgumentType.string())
+                                    Commands.argument("name", ledgerName())
                                         .suggests(RemnantCommandSuggestions.Names)
                                         .executes { context ->
                                             executeListKeys(context) { ctx -> StringArgumentType.getString(ctx, "name") }
