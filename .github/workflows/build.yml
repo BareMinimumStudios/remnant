@@ -43,7 +43,7 @@ jobs:
         with:
           distribution: temurin
           java-version: ${{ startsWith(matrix.minecraft, '26.') && '25' || '21' }}
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.11'
       - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c
