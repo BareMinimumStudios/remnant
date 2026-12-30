@@ -118,7 +118,9 @@ On 26.x, read registered values through `entry`. An offline player is a ledger s
 
 Run `./scripts/build.ps1 -Minecraft all` on Windows or `MINECRAFT_TARGET=all bash scripts/build.sh` on Linux with Python 3.11+ and JDKs 17, 21 and 25. Each folder under `build/release/<minecraft>/3.1.0/` contains both JARs, checksums and release notes. See [development instructions](https://github.com/BareMinimumStudios/remnant/blob/HEAD/DEVELOPMENT.md).
 
-**Prepare or publish** defaults to verification only. Choose a Minecraft version and destination explicitly to upload. GitHub includes both loaders under one tag. Modrinth and CurseForge use loader-specific names such as `3.1.0+1.20.1-forge` and `3.1.0+26.4.1-fabric`.
+Manual runs of **Prepare or publish** default to preparation only. Choose a destination to upload. **Pushing a matching release tag publishes to GitHub, Modrinth and CurseForge.** Use `v<version>+<minecraft>` (for example, `v3.1.0+26.4.1`). A bare version tag targets 1.21.1.
+
+Manual and tagged runs share one queue per Minecraft version. Each run waits for earlier runs for that version to finish. Different Minecraft versions can run in parallel. GitHub includes both loaders under one tag. Modrinth and CurseForge use loader-specific names such as `3.1.0+1.20.1-forge` and `3.1.0+26.4.1-fabric`.
 
 Remnant continues the work of Offline Player Cache (OPC) at Bare Minimum Studios.
 

@@ -11,14 +11,20 @@ import tomllib
 from zipfile import ZipFile
 
 from changelog import VERSION, release_notes
+from release_targets import TARGETS, resolve
 
 ROOT = Path(__file__).resolve().parents[1]
-TARGETS = ("1.21.1", "1.20.1", "26.3", "26.4", "26.4.1")
 ICON = "assets/remnant/icon.png"
 
 
 def loaders_for(mc):
-    return ("fabric", "forge" if mc == "1.20.1" else "neoforge")
+    return resolve(mc)[1]
+
+
+def validate_tag(tag, version, mc):
+    expected = f"v{version}+{mc}"
+    if tag != expected and not (mc == "1.21.1" and tag == f"v{version}"):
+        raise ValueError(f"Release tag must match {expected}")
 
 
 def verify(path, mc, loader, version):
@@ -104,6 +110,8 @@ def main():
     if not re.fullmatch(VERSION, version):
         parser.error("Invalid mod_version")
     notes = release_notes((ROOT / "CHANGELOG.md").read_text(encoding="utf-8"), version)
+    if os.getenv("GITHUB_REF_TYPE") == "tag":
+        validate_tag(os.environ["GITHUB_REF_NAME"], version, args.minecraft)
     if args.github_output:
         with args.github_output.open("a", encoding="utf-8") as output:
             print(f"version={version}", file=output)
