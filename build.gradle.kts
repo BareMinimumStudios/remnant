@@ -77,6 +77,10 @@ cloche {
         metadata {
             dependencies {
                 dependency {
+                    modId = "java"
+                    version("21")
+                }
+                dependency {
                     modId = "fabric-api"
                     version(libs.versions.fabric.api.get())
                 }
@@ -113,6 +117,10 @@ cloche {
             }
             blurLogo = false
             dependencies {
+                dependency {
+                    modId = "neoforge"
+                    version(libs.versions.neoforge.loader.get())
+                }
                 dependency {
                     modId = "kotlinforforge"
                     version(libs.versions.neoforge.language.kotlin.get())

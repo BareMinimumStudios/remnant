@@ -105,22 +105,22 @@ Build your target first. The release helper stages a local Maven repository at `
 repositories { maven { url = uri("../remnant/build/repository") } }
 
 // Inside the Fabric target's dependencies block
-val remnant = "net.bms.remnant:remnant-fabric:3.1.0+26.4.1"
+val remnant = "net.bms.remnant:remnant-fabric:3.1.1+26.4.1"
 modImplementation(remnant)
 include(remnant) // Omit this line to require a separate installation.
 ```
 
-For Minecraft 1.20.1, use `net.bms.remnant:remnant-forge:3.1.0+1.20.1` or `net.bms.remnant:remnant-fabric:3.1.0+1.20.1`. For NeoForge use `remnant-neoforge`. Change the Minecraft suffix to match your target. When using a separate installation, declare `remnant` as required in the host mod's loader metadata. For Jar-in-Jar, keep the original nested JAR intact, including its license and metadata. Both approaches need the runtime libraries listed above. These coordinates refer to the local build only. For published artifacts, Modrinth Maven uses `maven.modrinth:oLPaySSb:<version>+<minecraft>-<loader>`.
+For Minecraft 1.20.1, use `net.bms.remnant:remnant-forge:3.1.1+1.20.1` or `net.bms.remnant:remnant-fabric:3.1.1+1.20.1`. For NeoForge use `remnant-neoforge`. Change the Minecraft suffix to match your target. When using a separate installation, declare `remnant` as required in the host mod's loader metadata. For Jar-in-Jar, keep the original nested JAR intact, including its license and metadata. Both approaches need the runtime libraries listed above. These coordinates refer to the local build only. For published artifacts, Modrinth Maven uses `maven.modrinth:oLPaySSb:<version>+<minecraft>-<loader>`.
 
 On 26.x, read registered values through `entry`. An offline player is a ledger snapshot. Closing it does not write vanilla player data.
 
 ## Building and publishing
 
-Run `./scripts/build.ps1 -Minecraft all` on Windows or `MINECRAFT_TARGET=all bash scripts/build.sh` on Linux with Python 3.11+ and JDKs 17, 21 and 25. Each folder under `build/release/<minecraft>/3.1.0/` contains both JARs, checksums and release notes. See [development instructions](https://github.com/BareMinimumStudios/remnant/blob/HEAD/DEVELOPMENT.md).
+Run `./scripts/build.ps1 -Minecraft all` on Windows or `MINECRAFT_TARGET=all bash scripts/build.sh` on Linux with Python 3.11+ and JDKs 17, 21 and 25. Each folder under `build/release/<minecraft>/3.1.1/` contains both JARs, checksums and release notes. See [development instructions](https://github.com/BareMinimumStudios/remnant/blob/HEAD/DEVELOPMENT.md).
 
-Manual runs of **Prepare or publish** default to preparation only. Choose a destination to upload. **Pushing a matching release tag publishes to GitHub, Modrinth and CurseForge.** Use `v<version>+<minecraft>` (for example, `v3.1.0+26.4.1`). A bare version tag targets 1.21.1.
+Manual runs of **Prepare or publish** default to preparation only. Choose a destination to upload. **Pushing a matching release tag publishes to GitHub, Modrinth and CurseForge.** Use `v<version>+<minecraft>` (for example, `v3.1.1+26.4.1`). A bare version tag targets 1.21.1.
 
-Manual and tagged runs share one queue per Minecraft version. Each run waits for earlier runs for that version to finish. Different Minecraft versions can run in parallel. GitHub includes both loaders under one tag. Modrinth and CurseForge use loader-specific names such as `3.1.0+1.20.1-forge` and `3.1.0+26.4.1-fabric`.
+Manual and tagged runs share one queue per Minecraft version. Each run waits for earlier runs for that version to finish. Different Minecraft versions can run in parallel. GitHub includes both loaders under one tag. Modrinth and CurseForge use loader-specific names such as `3.1.1+1.20.1-forge` and `3.1.1+26.4.1-fabric`.
 
 Remnant continues the work of Offline Player Cache (OPC) at Bare Minimum Studios.
 

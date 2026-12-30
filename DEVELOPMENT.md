@@ -11,7 +11,7 @@ Minecraft 1.20.1 supports Fabric and Forge. Minecraft 1.21.1 and the 26.x target
 
 ## Building Minecraft 1.20.1
 
-Use `./scripts/build.ps1 -Minecraft 1.20.1` or `MINECRAFT_TARGET=1.20.1 bash scripts/build.sh`. Both commands stage Fabric and Forge in `build/release/1.20.1/3.1.0/` and create local Maven modules in `build/repository`.
+Use `./scripts/build.ps1 -Minecraft 1.20.1` or `MINECRAFT_TARGET=1.20.1 bash scripts/build.sh`. Both commands stage Fabric and Forge in `build/release/1.20.1/3.1.1/` and create local Maven modules in `build/repository`.
 
 For Gradle alone, run `./gradlew "-PminecraftTarget=1.20.1" build`. This selects `legacy.gradle.kts`, which adapts saved data and NBT calls from the shared sources under `src/main/kotlin`. Edit the shared files or the Forge entrypoint in `src/forge/1.20.1`. Gradle regenerates `build/legacy/generated` on the next build.
 
@@ -19,7 +19,7 @@ For Gradle alone, run `./gradlew "-PminecraftTarget=1.20.1" build`. This selects
 
 ```bash
 ./gradlew clean build
-./gradlew -p modern -PminecraftTarget=26.4.1 build
+./gradlew -p modern "-PminecraftTarget=26.4.1" build
 python scripts/prepare_release.py --minecraft all
 ```
 
@@ -33,7 +33,7 @@ The first run can take a while because dependencies without published source jar
 
 ## Modern command checks
 
-Run `./gradlew -p modern "-PminecraftTarget=26.4.1" build commandTest` for each of `26.3`, `26.4` and `26.4.1`. The command tests run separately for the Fabric and NeoForge outputs. They bootstrap the vanilla Minecraft command system, with a simulated server, one online player and one cached player. They check access, subcommands, player names, UUIDs and ledger keys. Minecraft 26.4 and 26.4.1 use the game's suggestion tree.
+Run `./gradlew -p modern "-PminecraftTarget=26.4.1" build` for each of `26.3`, `26.4` and `26.4.1`. The build runs command tests separately for the Fabric and NeoForge outputs. They bootstrap the vanilla Minecraft command system, with a simulated server, one online player and one cached player. They check access, subcommands, player names, UUIDs and ledger keys. Minecraft 26.4 and 26.4.1 use the game's suggestion tree.
 
 These checks do not launch either mod loader. For an in-game check, use an operator account to try `/remnant keys` and tab completion after `/remnant list name ` and `/remnant get uuid `. Check a non-operator account as well.
 

@@ -16,7 +16,6 @@ import net.minecraft.server.permissions.Permissions
 import net.minecraft.commands.arguments.IdentifierArgument
 import net.minecraft.commands.arguments.UuidArgument
 import net.minecraft.network.chat.Component
-import net.minecraft.network.chat.MutableComponent
 import java.util.UUID
 
 /**
@@ -148,8 +147,6 @@ object RemnantCommands {
         val ledgerPlayer = resolvePlayer(ctx, id) ?: return 0
         val entries = snapshotEntries(ledgerPlayer)
 
-        ctx.source.sendSuccess(fetchingMessage(id), false)
-
         if (entries.isEmpty()) {
             ctx.source.sendSuccess({ Component.literal("No values for: $id").withStyle(ChatFormatting.GRAY) }, false)
             return 1
@@ -272,7 +269,6 @@ object RemnantCommands {
             is LedgerPlayer.Offline -> ledgerPlayer.player.ledger[key]
         }
 
-        ctx.source.sendSuccess(fetchingMessage(id), false)
         ctx.source.sendSuccess({ Component.literal("Found: ${ledgerPlayer.name} (${ledgerPlayer.uuid})").withStyle(ChatFormatting.GREEN) }, false)
 
         if (value == null) {
@@ -313,9 +309,5 @@ object RemnantCommands {
                 }
             }
         }
-    }
-
-    private fun <T> fetchingMessage(id: T): () -> MutableComponent = {
-        Component.literal("Fetching: $id").withStyle(ChatFormatting.GOLD)
     }
 }

@@ -13,7 +13,8 @@ class ArtifactChecks(unittest.TestCase):
         with TemporaryDirectory() as temp:
             path = Path(temp) / "remnant.jar"
             metadata = {"id": "remnant", "version": "3.1.0",
-                        "depends": {"minecraft": ">=26.4 <26.4.1"}}
+                        "depends": {"minecraft": ">=26.4 <26.4.1", "java": ">=25",
+                                    "fabric-api": "*", "fabric-language-kotlin": "*"}}
             with ZipFile(path, "w") as jar:
                 jar.write(ROOT / "src/main/resources" / ICON, ICON)
                 jar.writestr("LICENSE", "test")
@@ -28,6 +29,30 @@ class ArtifactChecks(unittest.TestCase):
             with self.assertRaises(KeyError):
                 verify(path, "26.4", "neoforge", "3.1.0")
 
+    def test_forge_pack_format(self):
+        with TemporaryDirectory() as temp:
+            path = Path(temp) / "forge.jar"
+            with ZipFile(path, "w") as jar:
+                jar.write(ROOT / "src/main/resources" / ICON, ICON)
+                jar.writestr("LICENSE", "test")
+                jar.writestr("net/bms/remnant/api/PlayerLedger.class", "api")
+                jar.writestr("net/bms/remnant/RemnantForgeEntrypoint.class", "entry")
+                jar.writestr("META-INF/mods.toml", """
+modLoader = "kotlinforforge"
+mods = [{modId = "remnant", version = "3.1.1"}]
+[dependencies]
+remnant = [
+    {modId = "minecraft", versionRange = "[1.20.1,1.20.2)", mandatory = true},
+    {modId = "forge", versionRange = "[47.4.20,)", mandatory = true},
+    {modId = "kotlinforforge", versionRange = "[4.13.0,)", mandatory = true}
+]
+""")
+            with self.assertRaisesRegex(ValueError, "Missing pack"):
+                verify(path, "1.20.1", "forge", "3.1.1")
+            with ZipFile(path, "a") as jar:
+                jar.writestr("pack.mcmeta", json.dumps({"pack": {"pack_format": 14}}))
+            with self.assertRaisesRegex(ValueError, "pack format"):
+                verify(path, "1.20.1", "forge", "3.1.1")
 
     def test_loader_pairs(self):
         self.assertIn("1.20.1", TARGETS)
@@ -36,7 +61,6 @@ class ArtifactChecks(unittest.TestCase):
             self.assertEqual(loaders_for(mc), ("fabric", expected))
             with self.assertRaisesRegex(ValueError, "Unsupported loader"):
                 verify(None, mc, "neoforge" if expected == "forge" else "forge", "3.1.0")
-
 
     def test_release_selection(self):
         for mc in TARGETS:

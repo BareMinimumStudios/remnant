@@ -6,6 +6,20 @@ Remnant follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [3.1.1] - 2026-12-30
+
+### Fixed
+
+- Restore command permissions and tab completion for player names, UUIDs and ledger keys on Minecraft 26.3, 26.4 and 26.4.1.
+- Include pack metadata in the Minecraft 1.20.1 Forge JAR.
+- Declare Java 21 for Fabric and the minimum NeoForge version in the 1.21.1 mod metadata.
+- Prevent offline snapshots from overwriting player files after a failed read or while the player is online on 1.20.1 and 1.21.1.
+
+### Changed
+
+- Run command registration and suggestion checks during each 26.x build.
+- Remove redundant fetching messages from ledger lookups.
+
 ## [3.1.0] - 2026-12-26
 
 ### Added
@@ -72,7 +86,8 @@ Stable release for Minecraft 1.21.1 on Fabric and NeoForge. Remnant continues Of
 - Incorrect `/remnant players` counts and unclear command failure reporting.
 - NeoForge integrated servers missing login, logout, or command events, with duplicate subscriber paths removed.
 
-[Unreleased]: https://github.com/BareMinimumStudios/remnant/compare/v3.1.0+1.21.1...HEAD
+[Unreleased]: https://github.com/BareMinimumStudios/remnant/compare/v3.1.1+1.21.1...HEAD
+[3.1.1]: https://github.com/BareMinimumStudios/remnant/compare/v3.1.0+1.21.1...v3.1.1+1.21.1
 [3.1.0]: https://github.com/BareMinimumStudios/remnant/compare/v3.0.1+1.21.1...v3.1.0+1.21.1
 [3.0.1]: https://github.com/BareMinimumStudios/remnant/compare/v3.0.0+1.21.1...v3.0.1+1.21.1
 [3.0.0]: https://github.com/BareMinimumStudios/remnant/releases/tag/v3.0.0+1.21.1

@@ -111,7 +111,7 @@ object PlayerLedger {
      * Gets the currently cached entry related to this player by the unique username of a user.
      *
      * @param server A logical [MinecraftServer].
-     * @param username The [GameProfile.getName] used for the lookup operation for the cached [OfflinePlayer].
+     * @param username The [GameProfile.name] used for the lookup operation for the cached [OfflinePlayer].
      *
      * @return A cached [OfflinePlayer], or `null` when no offline snapshot exists.
      */

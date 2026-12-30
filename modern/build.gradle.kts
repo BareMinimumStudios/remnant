@@ -14,6 +14,7 @@ val mc = providers.gradleProperty("minecraftTarget").getOrElse("26.3")
 require(mc in setOf("26.3", "26.4", "26.4.1"))
 val laterVersion = mc != "26.3"
 val suffix = mc.replace(".", "")
+val commandVersion = if (laterVersion) "26.4" else "26.3"
 val apiVersion = if (mc == "26.4.1") "0.170.1" else if (laterVersion) "0.169.4" else "0.167.0"
 val neo = if (mc == "26.4.1") "26.4.1.5-beta" else if (laterVersion) "26.4.0.34-beta" else "26.3.0.115"
 val kff = if (laterVersion) "6.6.0" else "6.5.0"
@@ -93,7 +94,7 @@ kotlin {
     sourceSets.named("main") { kotlin.setSrcDirs(emptyList<String>()) }
     for (loader in listOf("fabric", "neoforge")) {
         sourceSets.named("$loader$suffix") {
-            kotlin.srcDirs("src/common/kotlin", "src/$loader/kotlin", if (laterVersion) "src/26.4/kotlin" else "src/26.3/kotlin")
+            kotlin.srcDirs("src/common/kotlin", "src/$loader/kotlin", "src/$commandVersion/kotlin")
         }
     }
     @OptIn(ExperimentalBuildToolsApi::class, ExperimentalKotlinGradlePluginApi::class)
@@ -125,7 +126,7 @@ for (loader in listOf("fabric", "neoforge")) {
     // require a live FML loader. Test the actual compiled output of each target.
     val testClasspath = target.output + sourceSets["fabric$suffix"].compileClasspath + commandTestLibs
     val compile = tasks.register<JavaCompile>("compile${loader.replaceFirstChar { it.uppercase() }}CommandTest") {
-        source("src/commandTest/java", if (laterVersion) "src/commandTest/26.4" else "src/commandTest/26.3")
+        source("src/commandTest/java", "src/commandTest/$commandVersion")
         classpath = testClasspath
         destinationDirectory.set(layout.buildDirectory.dir("commandTest/$loader/$mc"))
         javaCompiler.set(javaToolchains.compilerFor { languageVersion.set(JavaLanguageVersion.of(25)) })
@@ -139,3 +140,5 @@ for (loader in listOf("fabric", "neoforge")) {
     }
     commandTest.configure { dependsOn(run) }
 }
+
+tasks.named("check") { dependsOn(commandTest) }

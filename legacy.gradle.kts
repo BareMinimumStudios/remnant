@@ -125,6 +125,7 @@ kotlin {
     }
 }
 tasks.withType<ProcessResources>().configureEach { from("LICENSE") }
+tasks.named<ProcessResources>("processForge1201Resources") { from("src/legacy/pack.mcmeta") }
 
 // Cloche remaps fmlloader for the bootstrap layer. Forge's legacy classpath
 // must reference that same JAR instead of discovering a second fmlloader module.

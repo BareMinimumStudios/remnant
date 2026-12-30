@@ -28,8 +28,11 @@ def validate_tag(tag, version, mc):
 
 
 def verify(path, mc, loader, version):
-    if loader not in loaders_for(mc):
+    java, loaders = resolve(mc)
+    if loader not in loaders:
         raise ValueError(f"Unsupported loader {loader} for Minecraft {mc}")
+    major, minor, patch = (mc.split(".") + ["0"])[:3]
+    upper = f"{major}.{minor}.{int(patch) + 1}"
     with ZipFile(path) as jar:
         if jar.testzip() or jar.read(ICON) != (ROOT / "src/main/resources" / ICON).read_bytes():
             raise ValueError(f"Damaged archive or stale icon in {path}")
@@ -38,25 +41,34 @@ def verify(path, mc, loader, version):
         if loader == "fabric":
             meta = json.loads(jar.read("fabric.mod.json"))
             identity = meta["id"], meta["version"]
-            game = meta["depends"]["minecraft"]
+            deps = meta["depends"]
+            game = deps["minecraft"]
+            expected_game = f">={mc} <{upper}"
+            if deps.get("java") != f">={java}" or not {"fabric-api", "fabric-language-kotlin"} <= deps.keys():
+                raise ValueError(f"Wrong Fabric dependencies in {path}")
             entry = "Fabric"
         else:
             descriptor = "mods.toml" if loader == "forge" else "neoforge.mods.toml"
             meta = tomllib.loads(jar.read(f"META-INF/{descriptor}").decode())
             mod, = meta["mods"]
             identity = mod["modId"], mod["version"]
-            game, = [d["versionRange"] for d in meta["dependencies"]["remnant"] if d["modId"] == "minecraft"]
+            required = {d["modId"]: d["versionRange"] for d in meta["dependencies"]["remnant"]
+                        if d.get("mandatory", d.get("type") == "required")}
+            game = required["minecraft"]
+            expected_game = f"[{mc},{upper})"
+            if meta["modLoader"] != "kotlinforforge" or not {loader, "kotlinforforge"} <= required.keys():
+                raise ValueError(f"Wrong {loader} dependencies in {path}")
+            if loader == "forge":
+                if "pack.mcmeta" not in jar.namelist():
+                    raise ValueError(f"Missing pack.mcmeta in {path}")
+                if json.loads(jar.read("pack.mcmeta"))["pack"]["pack_format"] != 15:
+                    raise ValueError(f"Wrong 1.20.1 pack format in {path}")
             entry = "Forge" if loader == "forge" else "NeoForge"
         jar.getinfo(f"net/bms/remnant/Remnant{entry}Entrypoint.class")
-        if mc == "1.20.1":
-            for name in jar.namelist():
-                if name.endswith(".class") and int.from_bytes(jar.read(name)[6:8], "big") > 61:
-                    raise ValueError(f"{name} requires a newer Java version than 17")
-            if loader == "forge":
-                required = {dep["modId"] for dep in meta["dependencies"]["remnant"] if dep["mandatory"]}
-                if meta["modLoader"] != "kotlinforforge" or not {"forge", "kotlinforforge"} <= required:
-                    raise ValueError(f"Missing Forge dependencies in {path}")
-        if identity != ("remnant", version) or not game.startswith((">=" + mc + " ", "[" + mc + ",")):
+        for name in jar.namelist():
+            if name.endswith(".class") and int.from_bytes(jar.read(name)[6:8], "big") > java + 44:
+                raise ValueError(f"{name} requires a newer Java version than {java}")
+        if identity != ("remnant", version) or game != expected_game:
             raise ValueError(f"Wrong release metadata in {path}")
 
 
@@ -76,8 +88,7 @@ def stage_dependency(target, mc, loader, version):
 
 
 def stage(mc, version, notes, tasks, verify_only):
-    legacy = mc in ("1.20.1", "1.21.1")
-    project = ROOT if legacy else ROOT / "modern"
+    project = ROOT / "modern" if mc.startswith("26.") else ROOT
     if not verify_only:
         wrapper = [str(ROOT / "gradlew.bat")] if os.name == "nt" else ["bash", "./gradlew"]
         subprocess.run([*wrapper, "-p", str(project), f"-PminecraftTarget={mc}", *tasks, "build"],
@@ -86,8 +97,8 @@ def stage(mc, version, notes, tasks, verify_only):
     dest.mkdir(parents=True, exist_ok=True)
     hashes = []
     libs = project / ("build/legacy/libs" if mc == "1.20.1" else "build/libs")
+    prefix = "Remnant" if project == ROOT else "remnant"
     for loader in loaders_for(mc):
-        prefix = "Remnant" if legacy else "remnant"
         source = libs / f"{prefix}-{version}-{loader}-{mc}.jar"
         verify(source, mc, loader, version)
         target = dest / ("Remnant" + source.name[len(prefix):])

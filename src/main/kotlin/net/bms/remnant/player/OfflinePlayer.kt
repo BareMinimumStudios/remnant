@@ -21,7 +21,10 @@ import java.io.FileOutputStream
  */
 @ApiStatus.AvailableSince("1.0")
 class OfflinePlayer(server: MinecraftServer, val ledger: PlayerLedgerEntry, profile: GameProfile) : Player(server.overworld(), BlockPos.ZERO, 0.0F, profile), AutoCloseable {
-    private val playerDataDirectory = server.getWorldPath(LevelResource.PLAYER_DATA_DIR).toFile()
+    private val ownerServer = server
+    private val playerDataDirectory = ownerServer.getWorldPath(LevelResource.PLAYER_DATA_DIR).toFile()
+
+    private var loaded = false
 
     init {
         val file = File(playerDataDirectory, "$stringUUID.dat")
@@ -43,6 +46,7 @@ class OfflinePlayer(server: MinecraftServer, val ledger: PlayerLedgerEntry, prof
                 }
 
                 load(tag)
+                loaded = true
             } catch (why: Exception) {
                 Remnant.LOGGER.warn("Could not read player data for $stringUUID", why)
             }
@@ -67,6 +71,9 @@ class OfflinePlayer(server: MinecraftServer, val ledger: PlayerLedgerEntry, prof
     override fun isCreative(): Boolean = false
 
     override fun close() {
+        if (!loaded) return
+        loaded = false
+        if (ownerServer.playerList.getPlayer(uuid) != null) return
         try {
             val file = File.createTempFile("${stringUUID}.tmp", ".dat", playerDataDirectory)
 
