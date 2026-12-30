@@ -8,7 +8,8 @@ plugins {
 }
 
 group = "net.bms.remnant"
-version = Properties().apply { file("../gradle.properties").inputStream().use { load(it) } }.getProperty("mod_version")
+val modProperties = Properties().apply { file("../gradle.properties").inputStream().use { load(it) } }
+version = modProperties.getProperty("mod_version")
 
 val mc = providers.gradleProperty("minecraftTarget").getOrElse("26.3")
 require(mc in setOf("26.3", "26.4", "26.4.1"))
@@ -35,7 +36,7 @@ cloche {
     metadata {
         modId = "remnant"
         name = "Remnant"
-        description = "Keeps registered player data available after logout."
+        description = modProperties.getProperty("mod_description")
         license = "BML-1.1"
         icon = "assets/remnant/icon.png"
         author("karuzumi")

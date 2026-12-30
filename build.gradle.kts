@@ -30,7 +30,7 @@ cloche {
     metadata {
         modId = "remnant"
         name = "Remnant"
-        description = "Keeps registered player data available while players are offline."
+        description = providers.gradleProperty("mod_description").get()
         license = "BML-1.1"
 
         author {
